@@ -309,9 +309,11 @@ function viewPlan() {
     <p class="label">التكرار اللي بيفرق</p>
     <p class="muted" style="margin:0 0 10px">كل أسبوع: 10 دقايق مراجعة أرقام. كل شهر: حدّث تاب «أرقامي». كل 3 شهور: راجع القرارات، ومتغيرهاش قبل كده.</p>
     <div class="row">
-      <button class="btn ghost small" id="export">نسخة من بياناتي</button>
-      <button class="btn ghost small" id="reset">ابدأ من الأول</button>
+      <button class="btn ghost small" id="export">نزّل نسخة من بياناتي</button>
+      <button class="btn ghost small" id="importBtn">استورد نسخة</button>
     </div>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+    <button class="btn ghost small" id="reset" style="width:100%;margin-top:8px">ابدأ من الأول</button>
   </div>
   <div class="card install" id="installCard">
     <p class="label">تثبيت على الموبايل</p>
@@ -388,10 +390,37 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.id === "export") {
-    const txt = JSON.stringify(S);
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("اتنسخت بياناتك، احتفظ بيها")).catch(() => toast("مقدرتش أنسخ"));
-    else toast("مقدرتش أنسخ");
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "seb3-qawaed-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast("نزلت نسخة من بياناتك");
     return;
+  }
+  if (e.target.id === "importBtn") {
+    const f = document.getElementById("importFile");
+    if (f) f.click();
+    return;
+  }
+});
+
+document.addEventListener("change", (e) => {
+  if (e.target.id === "importFile" && e.target.files && e.target.files[0]) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const d = JSON.parse(String(fr.result));
+        const b = blank();
+        S = { ...b, ...d, nums: { ...b.nums, ...(d.nums || {}) }, steps: d.steps || {}, notes: d.notes || {} };
+        save();
+        toast("رجعت بياناتك");
+        render();
+      } catch (err) { toast("الملف مش مفهوم"); }
+    };
+    fr.readAsText(e.target.files[0]);
   }
 });
 
