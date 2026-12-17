@@ -1,4 +1,4 @@
-const CACHE = "g7-v1";
+const CACHE = "g7-v2";
 const ASSETS = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
